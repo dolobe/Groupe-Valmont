@@ -1,64 +1,87 @@
-# Segmentation de la Clientèle (K-Means)
+# Segmentation de la clientèle (K-means)
 
+## Réponse à la question 7 : combien de types de séjours ?
 
-## Objectif et Réponse à la Question 7
-L'objectif est d'optimiser la gestion opérationnelle et tarifaire du Groupe Valmont en remplaçant les intuitions par une analyse empirique des données de réservation.
+**Nous trouvons 6 types de séjours.**
 
-**Réponse à la Question 7 :** Notre analyse met en évidence 6 profils comportementaux. Les scores de Silhouette obtenus (autour de 0,28) indiquent que ces clusters représentent des **tendances comportementales plutôt que des blocs étanches**. Cette étude montre que le motif déclaré à la réservation (segment_declare) ne suffit pas à caractériser les comportements réels (par exemple, des clients déclarant voyager sous le motif "affaires" adoptent des comportements très hétérogènes en termes de durée de séjour, d'anticipation ou de gamme d'hôtel).
+Chaque réservation est rangée dans un groupe d'après 5 informations : le nombre de nuits, le nombre de personnes, le délai de réservation (en jours), le prix par nuit et le nombre de nuits déjà passées chez Valmont. Les groupes ne sont pas parfaitement séparés (le score de séparation est d'environ 0,28) : ce sont plutôt des tendances.
 
+Le motif déclaré à la réservation (affaires, loisir, groupe) ne suffit pas à décrire les vrais comportements (voir plus bas).
 
-## Méthodologie et Choix des Algorithmes
+## Ce que nous avons fait
 
-1. **Cadre de l'Apprentissage Non Supervisé :**
-   * En l'absence de variable cible prédéfinie (pas d'étiquette à prédire), la tâche s'inscrit dans le cadre de l'apprentissage non supervisé.
-   * **Pourquoi K-Means plutôt que DBSCAN :** DBSCAN est un algorithme basé sur la densité, particulièrement adapté à la détection de formes complexes et à l'élimination du bruit. Cependant, DBSCAN classe les points isolés en tant que "bruit" (outliers non assignés). Dans un contexte métier de segmentation client, nous souhaitons que chaque réservation reçoive un profil opérationnel exploitable. K-Means est donc plus adapté car il partitionne l'ensemble des données en clusters convexes autour de centroïdes (profils moyens) directement interprétables. (Nous précisons que DBSCAN n'a pas été implémenté dans le notebook pour cette raison).
+1. **Les données** : le fichier `Valmont_cleaned.csv` (794 réservations), nettoyé par Raounek. Il n'y a aucune valeur manquante sur les 5 colonnes utilisées (le notebook affiche 0), car elles ont été remplies pendant le nettoyage. Limite : une réservation « groupe » a été remplie avec 1 seule personne.
+2. **Même échelle** : les colonnes n'ont pas les mêmes unités (nuits, personnes, jours, euros). Nous les mettons à la même échelle pour que le prix, qui est un grand nombre, ne pèse pas plus que le nombre de personnes.
+3. **K-means** : nous testons de 2 à 9 groupes.
+4. **Choix du nombre de groupes** : voir ci-dessous.
+5. **Description de chaque groupe** : moyennes sur les colonnes d'origine, puis comparaison avec l'annulation, le week-end, les hôtels 5 étoiles, le petit-déjeuner et le canal de réservation.
 
-2. **Sélection et Standardisation des Variables :**
-   * Variables retenues : nb_nuits, nb_personnes, delai_reservation_j, prix_nuit_eur, nuitees_cumulees_client.
-   * **Imputation et .dropna() :** L'instruction .dropna() est conservée dans le code par précaution méthodologique, mais n'élimine aucune réservation (794 réservations analysées) car les valeurs manquantes ont été imputées lors du nettoyage préalable. Nous notons la limite métier de cette imputation amont (ex. réservations identifiées "groupe" imputées avec 1 seule personne).
-   * **Standardisation :** L'utilisation de StandardScaler() est indispensable pour éviter que les variables à forte amplitude (délai de réservation, prix) ne masquent l'effet de variables à plus faible échelle.
+## Pourquoi K-means et pas DBSCAN ?
 
-3. **Justification de l'arbitrage k = 6 (vs k = 5) :**
-   * **Méthode du Coude :** Le gain d'inertie reste très marqué entre k=5 et k=6 (229,64), puis chute à environ 95 dès k=7 (95,22).
-   * **Score de Silhouette :** Le score de Silhouette s'élève à 0,278 pour k=5 et s'établit à 0,275 pour k=6.
-   * **Justification métier décisive (Taux d'annulation) :** Si k=5 et k=6 isolent tous deux l'hôtellerie 5 étoiles dans un groupe dédié (à 100 %), le passage à k = 6 fait apparaître un segment critique à très haut risque d'annulation : les Planificateurs Anticipés (47,1 % d'annulation). À k=5, le taux d'annulation maximal observé n'était que de 36,3 %. Cette observation dans les données justifie le choix de 6 groupes.
+Il n'y a pas de colonne à prédire : nous cherchons des groupes. Nous voulons que chaque réservation ait un groupe, avec un profil moyen facile à lire.
 
-4. **Captation du Segment Déclaré :**
-   * Le croisement en colonne montre que le Groupe 2 regroupe **79,3 % de la totalité des réservations déclarées "groupe"** (119 sur 150).
-   * En revanche, le Groupe 1 concentre 68,9 % de réservations déclarées "affaires" très courtes, et le Groupe 3 (100 % 5 étoiles) se partage entre affaires (50,7 %) et loisir (45,8 %).
+Nous avons aussi testé DBSCAN (avec `min_samples = 10`, soit 2 fois le nombre de colonnes, comme dans le cours). Il ne donne rien d'utilisable :
+- avec un rayon de 0,5, 588 réservations sur 794 ne vont dans aucun groupe ;
+- avec 0,75, c'est encore 404 ;
+- avec 1,5, il n'y a plus qu'un seul groupe.
 
+## Pourquoi 6 groupes ?
 
-## Synthèse des 6 Segments Clientèle (Question 8)
+- **Le coude** : quand on passe de 5 à 6 groupes, l'inertie (qui mesure à quel point les réservations d'un groupe se ressemblent) baisse d'environ 230. De 6 à 7, elle ne baisse plus que d'environ 95. Le gain devient donc beaucoup plus faible après 6.
+- **La silhouette** (qui mesure si les groupes sont bien séparés) est la meilleure à 5 groupes (0,278), mais à 6 groupes elle est presque pareille (0,275).
+- **L'annulation** : à 5 groupes, le taux d'annulation le plus élevé est de 36,3 %. À 6 groupes, un nouveau groupe apparaît avec 47,1 % d'annulation (les Planificateurs). Ce groupe est utile à connaître pour la direction, donc nous gardons 6.
 
-| Groupe | Nom Commercial | Effectif | Annulation | Week-end | Hôtels 5 Étoiles | Caractéristiques Clés | Action Marketing Recommandée |
-| :---: | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| **0** | **Longs Séjours** | 137 | 28,5 % | 25,5 % | 5,1 % | Séjours les plus longs (moyenne 5,0 nuits, min 4 nuits, max 9 nuits), tarif d'environ 145 €/nuit. **1er volume hors week-end (516 nuits, annulées incluses)**. | Tarification dégressive à partir de 4 nuits réservées (seuil directement étayé par les données du groupe, dont le minimum est à 4 nuits). |
-| **1** | **Voyageurs Économiques** | 238 | 18,5 % | 31,9 % | 0,0 % | Séjours courts (2,2 nuits), réservation rapide (20,7 j.), prix bas (140 €/nuit). 68,9 % déclarés "affaires". | Offres promotionnelles de dernière minute et packages étapes business. |
-| **2** | **Groupes & Séminaires** | 119 | 31,9 % | 24,4 % | 29,4 % | Très grands groupes (11,9 personnes en moyenne), **74,0 % de leurs nuitées effectuées hors week-end (annulées incluses)**. Englobe 79,3 % des déclarations "groupe". | Offres professionnelles (salles de réunion, devis sur-mesure). |
-| **3** | **Clientèle Premium** | 144 | 22,2 % | 38,2 % | **100,0 %** | Prix nuitée le plus élevé (366 € / nuit). Ce groupe ne contient que des réservations en hôtels 5 étoiles. | Services VIP, accueil sur-mesure et privilèges de surclassement. |
-| **4** | **Clients Fidèles** | 71 | 19,7 % | 31,0 % | 18,3 % | Historique de fidélité le plus élevé (29,1 nuits au total). | Programme de fidélisation ciblé et attentions particulières en chambre. |
-| **5** | **Planificateurs Anticipés** | 85 | **47,1 %** | 37,6 % | 28,2 % | Réservations très en avance (123,8 j.) avec un **taux d'annulation record (47,1 %)**. | Acomptes obligatoires et tarifs Early Bird non remboursables pour sécuriser le chiffre d'affaires. |
+Dans les deux cas (5 et 6 groupes), les hôtels 5 étoiles forment déjà un groupe à part à 100 %.
 
+## Les 6 groupes
 
-## Observations sur les Services, Canaux et Borne Haute de CA Annulé
+| Groupe | Nom | Réservations | Annulation | Réservations en week-end | Hôtels 5 étoiles | Ce qui le caractérise |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| 0 | Longs séjours | 137 | 28,5 % | 25,5 % | 5,1 % | Séjours de 4 à 9 nuits (**5 en moyenne**), environ 145 € la nuit |
+| 1 | Voyageurs économiques | 238 | 18,5 % | 31,9 % | 0,0 % | Séjours courts (**2,2 nuits**), réservés **20,7 jours avant**, environ 140 € la nuit |
+| 2 | Groupes et séminaires | 119 | 31,9 % | 24,4 % | 29,4 % | Environ **12 personnes** (11,9) par réservation |
+| 3 | Clientèle premium | 144 | 22,2 % | 38,2 % | 100 % | Environ **366 € la nuit**, uniquement des **hôtels 5 étoiles** |
+| 4 | Clients fidèles | 71 | 19,7 % | 31,0 % | 18,3 % | Déjà **29,1 nuits** passées chez Valmont (environ 8 à 10 pour les autres groupes) |
+| 5 | Planificateurs | 85 | **47,1 %** | 37,6 % | 28,2 % | Réservent **123,8 jours à l'avance** |
 
-* **Canaux de réservation et Petit-Déjeuner :**
-  * Le petit-déjeuner présente un écart allant de 35,0 % (Longs Séjours) à 50,4 % (Groupes & Séminaires). Le canal de réservation se répartit également sans rupture majeure d'un cluster à l'autre (OTA entre 37,8 % et 47,4 %).
-  * Ces écarts restent modérés, trop faibles pour fonder une politique tarifaire ou marketing différenciée sur ces seuls critères. Nous notons également que 20 valeurs de petit-déjeuner ont été imputées lors du nettoyage.
-* **Borne Haute du Chiffre d'Affaires Annulé (Planificateurs) :**
-  * Pour le Groupe 5 (Planificateurs Anticipés), nous avons évalué la borne haute du chiffre d'affaires annulé sur l'échantillon avec la formule : nb_nuits * prix_nuit_eur pour les réservations avec a_annule = oui.
-  * Ce groupe génère un chiffre d'affaires annulé de **22 599 €**, soit **19,6 % de la totalité du CA annulé dans l'échantillon (115 279 €)**, alors qu'il ne représente que 10,7 % des réservations (85 sur 794). Il s'agit d'une borne haute car elle suppose qu'aucune chambre annulée n'a pu être revendue. La modélisation exacte des opportunités de surréservation et du gain financier net est confiée à Lina (Tâche 6).
+## Le motif déclaré ne suffit pas
 
+- Le groupe 2 ne contient que des réservations déclarées « groupe » (100 %), et il en contient 119 sur 150 (79,3 %). Pour les groupes, le motif déclaré est donc assez fiable.
+- Mais les réservations « affaires » se répartissent dans plusieurs groupes : 51,6 % dans le groupe 1, 23,0 % dans le groupe 3, 12,9 % dans le groupe 4 et 12,6 % dans le groupe 0. Les « loisir » sont aussi dispersés.
+- Le groupe 1 est à 68,9 % « affaires », et le groupe 3 est partagé entre « affaires » (50,7 %) et « loisir » (45,8 %).
 
-## Remplissage des Hôtels "Hors Week-end" (Question 8)
+## Petit-déjeuner et canal de réservation
 
-En analysant la variable weekend = non (réservations hors week-end), le résultat varie selon la métrique retenue :
+- Le petit-déjeuner va de 35,0 % (Longs séjours) à 50,4 % (Groupes et séminaires). La part des réservations passant par les plateformes (OTA) va de 37,8 % à 47,4 %.
+- Ces écarts sont modérés : nous ne proposons pas de politique différente selon ces deux critères.
+- 20 valeurs du petit-déjeuner avaient été remplies pendant le nettoyage.
 
-**Base de calcul :** ces chiffres portent sur toutes les réservations du fichier, **annulées incluses**. Une réservation annulée ne remplit pas réellement une chambre : ces valeurs sont donc des bornes hautes.
+## Idées d'actions (à valider avec Lina, tâche 6)
 
-* **En volume total de nuitées hors week-end :** Le segment **Longs Séjours** (Groupe 0) est le principal moteur avec **516 nuitées** hors week-end (soit environ 32 % du total des nuitées réalisées hors week-end).
-* **En part relative au sein du groupe :** Le segment **Groupes & Séminaires** (Groupe 2) réalise **74,0 % de l'ensemble de ses nuitées** hors week-end.
+| Groupe | Idée | Pourquoi |
+| :--- | :--- | :--- |
+| Longs séjours | Prix dégressif à partir de 4 nuits | Tous les séjours du groupe durent au moins 4 nuits |
+| Voyageurs économiques | Offres de dernière minute | Ils réservent peu de temps à l'avance et annulent le moins (18,5 %) |
+| Groupes et séminaires | Offres pour entreprises (salles de réunion, devis) | Environ 12 personnes par réservation |
+| Clientèle premium | Services haut de gamme | Uniquement des hôtels 5 étoiles (idée à valider, rien dans les données ne le prouve) |
+| Clients fidèles | Programme de fidélité | Ce sont ceux qui sont déjà venus le plus souvent |
+| Planificateurs | Acompte ou tarif non remboursable | 47,1 % d'annulation |
 
-**Recommandation :** pour remplir les hôtels en semaine, nous ciblons en priorité les **Longs Séjours** (Groupe 0). Ils représentent le plus gros volume de nuitées hors week-end (516, soit environ 32 % du total). Point de vigilance : leur taux d'annulation est de 28,5 %, contre 18,5 % pour les Voyageurs Économiques.
+## Les annulations des Planificateurs
 
-**Limite méthodologique :** La donnée nb_nuits mesure la durée de la réservation mais ne compte pas le nombre de chambres occupées. Un groupe de 12 personnes occupant plusieurs chambres est donc sous-représenté si l'on raisonne uniquement en nombre de lignes de réservation.
+Nous avons calculé le chiffre d'affaires des réservations annulées (nombre de nuits × prix par nuit). Les Planificateurs représentent **22 599 €**, soit **19,6 %** du total annulé (115 279 €), alors qu'ils ne font que 10,7 % des réservations (85 sur 794). C'est un maximum : nous ne savons pas si les chambres ont été revendues. Le calcul du gain est confié à Lina.
+
+## Quel groupe remplit les hôtels hors week-end ?
+
+Ces chiffres comptent aussi les réservations annulées, ce sont donc des maximums. « Hors week-end » veut dire `weekend = non` dans le fichier.
+
+- Les **Longs séjours** font le plus de nuits hors week-end : 516 nuits, soit environ 32 % du total.
+- Les **Groupes et séminaires** sont les plus concentrés hors week-end : 74,0 % de leurs nuits.
+
+**Notre recommandation :** viser en priorité les Longs séjours, car ils apportent le plus de nuits. Attention, ils annulent plus que les Voyageurs économiques (28,5 % contre 18,5 %).
+
+## Limites
+
+- Les groupes sont peu séparés (silhouette d'environ 0,28).
+- `nb_nuits` compte les nuits, pas les chambres : un groupe de 12 personnes qui prend plusieurs chambres pèse moins que son poids réel.
+- Les chiffres viennent d'un fichier de 794 réservations.
