@@ -51,3 +51,36 @@ for nom, pred in [
         f"MAE = {mean_absolute_error(y_test, pred):.2f} € | "
         f"RMSE = {root_mean_squared_error(y_test, pred):.2f} €"
     )
+
+# 3 MODELE FINAL AVEC INTERACTION ET GRILLE TARIFAIRE DEFENDABLE
+grille_cat = ["categorie", "weekend", "canal", "segment_declare", "petit_dejeuner"]
+grille_num = [
+    "haute_saison", "delai_reservation_j", "distance_gare_km",
+    "chambres", "salles_seminaire", "nb_nuits", "nb_personnes"
+]
+
+X_inter = pd.get_dummies(df[grille_cat + grille_num], columns=grille_cat, drop_first=True, dtype=float)
+
+# Ajout des termes d'interaction Catégorie x Haute Saison
+for col in [c for c in X_inter.columns if c.startswith("categorie_")]:
+    X_inter[f"{col}_x_haute_saison"] = X_inter[col] * X_inter["haute_saison"]
+
+X_train_inter = X_inter.loc[X_train_base.index]
+X_test_inter = X_inter.loc[X_test_base.index]
+
+lr_inter = LinearRegression().fit(X_train_inter, y_train)
+pred_inter = lr_inter.predict(X_test_inter)
+
+print("\n=== ÉTAPE 2 : MODÈLE FINAL RETENU AVEC INTERACTION (TEST 20 %) ===")
+print(
+    f"{'Régression + Interaction':32s} -> R² = {r2_score(y_test, pred_inter):.4f} | "
+    f"MAE = {mean_absolute_error(y_test, pred_inter):.2f} € | "
+    f"RMSE = {root_mean_squared_error(y_test, pred_inter):.2f} €"
+)
+
+# Extraction des coefficients de la grille tarifaire défendable
+grille_coefs = pd.Series(lr_inter.coef_, index=X_inter.columns)
+print("\n--- GRILLE TARIFAIRE EXTRAITE (IMPACTS EN € / NUIT) ---")
+print(f"Tarif de base (constante du modèle) : {lr_inter.intercept_:.2f} € / nuit")
+for variable, coef in grille_coefs.items():
+    print(f"  {variable:38s} : {coef:+8.2f} €")
