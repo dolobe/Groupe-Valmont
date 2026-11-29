@@ -1,45 +1,57 @@
 import pandas as pd
 import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
 
-# Chargement du fichier Valmont_cleaned.csv et la table des hotels
-df_clean = pd.read_csv("nettoyage_des_donnees/Valmont_cleaned.csv")
+# ==============================================================================
+# 1. CHARGEMENT, CONTRÔLE ET EXPLORATION DES DONNÉES TARIFAIRES
+# ==============================================================================
 
-print(f"Lignes chargées depuis Valmont_cleaned.csv : {len(df_clean)}")
-print("Colonnes disponibles :", df_clean.columns.tolist())
+df = pd.read_csv("nettoyage_des_donnees/Valmont_cleaned.csv")
 
-#Jointure avec Valmont_hotels.csv
-if "categorie" not in df_clean.columns:
-    df = pd.merge(df_clean, on="hotel_id", how="left")
-else:
-    df = df_clean.copy()
+# Contrôle des règles métier issues de la Tâche 1
+assert (df["prix_nuit_eur"] > 0).all(), "Erreur : prix à 0 € détecté"
+assert (df["nb_nuits"] <= 30).all(), "Erreur : séjour aberrant détecté"
 
-print(f"Hôtels non reconnus après jointure : {df['ville'].isna().sum()}")
-
-# Verification d'abscence de doublons, des prix a 0eur, et des sejours aberrants
-df = df.drop_duplicates()
-df = df[(df["prix_nuit_eur"] > 0) & (df["nb_nuits"] < 365)].copy()
-
-# Gestion des valeurs manquantes restantes.
-if df["nb_personnes"].isna().sum() > 0:
-    df["nb_personnes"] = df["nb_personnes"].fillna(
-        df.groupby("segment_declare")["nb_personnes"].transform("median")
-    )
-if df["petit_dejeuner"].isna().sum() > 0:
-    df["petit_dejeuner"] = df["petit_dejeuner"].fillna("non")
-
-print(f"Réservations valides retenues pour le modèle de prix : {len(df)}")
-
-# Affichage de l'indicateur de haute saison
+# Création de l'indicateur de haute saison (Juin, Juillet, Août, Décembre)
 df["haute_saison"] = df["mois_sejour"].isin([6, 7, 8, 12]).astype(int)
 
-#Analyse exploratoire des tarifs par categorie et par mois
-print("\n--- Résumé statistique des variables clés ---")
-print(df[["prix_nuit_eur", "nb_nuits", "delai_reservation_j", "distance_gare_km"]].describe().round(2))
-
+print(f"Base chargée : {len(df)} réservations valides | Prix moyen : {df['prix_nuit_eur'].mean():.2f} €")
 print("\n--- Prix moyen par catégorie d'hôtel ---")
 print(df.groupby("categorie")["prix_nuit_eur"].agg(["count", "mean", "median", "std"]).round(2))
 
-print("\n--- Prix moyen par mois de séjour ---")
-print(df.groupby("mois_sejour")["prix_nuit_eur"].agg(["count", "mean", "median"]).round(2))
+# ==============================================================================
+# 2. MODÉLISATION DE RÉFÉRENCE : RÉGRESSION LINÉAIRE VS RANDOM FOREST (Q3)
+# ==============================================================================
 
+features_cat = ["categorie", "mois_sejour", "weekend", "canal", "segment_declare", "petit_dejeuner"]
+features_num = ["delai_reservation_j", "distance_gare_km", "chambres", "salles_seminaire", "nb_nuits", "nb_personnes"]
 
+X_base = pd.get_dummies(df[features_cat + features_num], columns=features_cat, drop_first=True, dtype=float)
+y = df["prix_nuit_eur"]
+
+# Découpage 80 % entraînement / 20 % test (identique pour tous les modèles)
+X_train_base, X_test_base, y_train, y_test = train_test_split(
+    X_base, y, test_size=0.2, random_state=42
+)
+
+# Modèle 1 : Régression Linéaire additive
+lr_base = LinearRegression().fit(X_train_base, y_train)
+pred_lr_base = lr_base.predict(X_test_base)
+
+# Modèle 2 : Random Forest (benchmark non-linéaire)
+rf_model = RandomForestRegressor(n_estimators=200, random_state=42).fit(X_train_base, y_train)
+pred_rf = rf_model.predict(X_test_base)
+
+print("\n=== ÉTAPE 1 : COMPARAISON DES MODÈLES DE RÉFÉRENCE (TEST 20 %) ===")
+for nom, pred in [
+    ("Régression Linéaire (additive)", pred_lr_base),
+    ("Random Forest (200 arbres)", pred_rf),
+]:
+    print(
+        f"{nom:32s} -> R² = {r2_score(y_test, pred):.4f} | "
+        f"MAE = {mean_absolute_error(y_test, pred):.2f} € | "
+        f"RMSE = {root_mean_squared_error(y_test, pred):.2f} €"
+    )
