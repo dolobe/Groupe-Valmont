@@ -278,7 +278,6 @@ python modele_prix/modele_prix.py
 
 Tâche 6 : Politique tarifaire, services inclus et chiffrage des gains sur les chambres vides (fin de la Q8)
 
-
 Code : `politique_tarifaire/tache6.py`. Détails complets : `politique_tarifaire/README.md`.
 
 **Ce qu'on a compris :** la direction veut des règles pour fixer les tarifs, les conditions d'annulation et les services inclus de chaque type de séjour, et savoir combien elle peut récupérer sur les chambres laissées vides.
@@ -292,6 +291,8 @@ Code : `politique_tarifaire/tache6.py`. Détails complets : `politique_tarifaire
 - Les annulations représentent 115 279 € sur l'échantillon, dont 63 % viennent des réservations faites plus de 30 jours avant.
 - La Clientèle Premium annule peu (22 %) mais fait perdre le plus d'argent (32 581 €), à cause de son prix (360 €/nuit).
 
+![Argent perdu par type de séjour](images/tache6_pertes_par_type.png)
+
 | Type de séjour | Annulation | Services | Gain net estimé |
 |---|---|---|---|
 | Planificateurs Anticipés | Non remboursable ou acompte (−10 %) | — | 7 039 € |
@@ -300,5 +301,7 @@ Code : `politique_tarifaire/tache6.py`. Détails complets : `politique_tarifaire
 | Longs Séjours | Gratuite jusqu'à 7 j avant, tarif dégressif dès 4 nuits | — | 3 221 € |
 | Voyageurs Économiques | Gratuite | Petit-déj facturé 12 € | 1 572 € |
 | Clients Fidèles | Gratuite | Petit-déj offert | 0 € |
+
+![Gain net par type de séjour](images/tache6_gain_par_type.png)
 
 **Conclusion :** une politique d'annulation ciblée sur 4 types de séjour, avec le petit-déjeuner facturé aux Voyageurs Économiques, rapporterait environ **19 800 €** sur l'échantillon (scénario moyen, fourchette de 11 000 à 28 000 €). Ce gain s'ajoute à celui de la surréservation de la tâche 5 (12 863 €). Les Longs Séjours sont le type qui remplit le plus les hôtels en semaine (tâche 3).
