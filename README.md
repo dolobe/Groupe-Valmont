@@ -190,3 +190,28 @@ python modele_prix/modele_prix.py
 * **Conclusion :** Appliquer ce plafond par hôtel uniquement en période de forte demande permet de récupérer environ **12 863 €** de chiffre d'affaires sur l'échantillon sans risquer de refuser un client.
 
 Tâche 6 : Politique tarifaire, services inclus et chiffrage des gains sur les chambres vides (fin de la Q8)
+
+
+Code : `politique_tarifaire/tache6.py`. Détails complets : `politique_tarifaire/README.md`.
+
+**Ce qu'on a compris :** la direction veut des règles pour fixer les tarifs, les conditions d'annulation et les services inclus de chaque type de séjour, et savoir combien elle peut récupérer sur les chambres laissées vides.
+
+**Méthode retenue :** calcul du chiffre d'affaires perdu par les annulations (nuits × prix), découpé par délai de réservation (résultat de la tâche 2) puis par type de séjour (segments de la tâche 3), et estimation du gain net d'une politique d'annulation ciblée selon trois scénarios.
+
+**Pourquoi ce choix :** la tâche 2 montre que le délai explique les annulations, et la tâche 3 donne les types de séjour réels. Les scénarios donnent une fourchette honnête, car on ne sait pas combien de clients choisiront le tarif non remboursable.
+
+**Résultats :**
+- Le petit-déjeuner n'est pas facturé : à catégorie égale, le prix médian est presque le même avec ou sans (écart de moins de 6 €), et il ne réduit pas les annulations (26,4 % contre 25,6 %).
+- Les annulations représentent 115 279 € sur l'échantillon, dont 63 % viennent des réservations faites plus de 30 jours avant.
+- La Clientèle Premium annule peu (22 %) mais fait perdre le plus d'argent (32 581 €), à cause de son prix (360 €/nuit).
+
+| Type de séjour | Annulation | Services | Gain net estimé |
+|---|---|---|---|
+| Planificateurs Anticipés | Non remboursable ou acompte (−10 %) | — | 7 039 € |
+| Groupes & Séminaires | Acompte à la signature | Petit-déj + salle en forfait | 4 171 € |
+| Clientèle Premium | Acompte si réservé à +30 j | Petit-déj inclus et affiché | 3 808 € |
+| Longs Séjours | Gratuite jusqu'à 7 j avant, tarif dégressif dès 4 nuits | — | 3 221 € |
+| Voyageurs Économiques | Gratuite | Petit-déj facturé 12 € | 1 572 € |
+| Clients Fidèles | Gratuite | Petit-déj offert | 0 € |
+
+**Conclusion :** une politique d'annulation ciblée sur 4 types de séjour, avec le petit-déjeuner facturé aux Voyageurs Économiques, rapporterait environ **19 800 €** sur l'échantillon (scénario moyen, fourchette de 11 000 à 28 000 €). Ce gain s'ajoute à celui de la surréservation de la tâche 5 (12 863 €). Les Longs Séjours sont le type qui remplit le plus les hôtels en semaine (tâche 3).
