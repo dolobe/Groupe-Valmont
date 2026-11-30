@@ -95,19 +95,31 @@ Tâche 3 : Segmentation des clients pour remplacer l'ancien système (Q7 et une 
 
 Tâche 4 : Modèle de prix et test de robustesse en haute saison (Q3 et Q4)
 
-Tâche 5 : Prédiction des annulations et calcul de l'overbooking (Q5 et Q6)
+## Tâche 5 : Prédiction des annulations (Q5) et surréservation (Q6)
 
-Réponse à la Question 5 et à la Question 6 (Score de risque et surréservation)
-Méthode retenue et justification : K plus proches voisins (KNeighborsClassifier) encapsulé
-dans un make_pipeline(StandardScaler(), ...) avec optimisation de k par validation
-croisée stratifiée (StratifiedKFold). Le pipeline empêche toute fuite de données lors de la
-standardisation, et predict_proba() estime le risque individuel dès la réservation.
+### Question 5 : Prédire si une réservation va être annulée
+* **Ce qu'on a compris :** Dès qu'un client réserve, on veut estimer son risque d'annulation pour anticiper les chambres à remettre en vente.
+* **Méthode retenue :** Modèle des **k-plus proches voisins (KNN)** avec standardisation (`StandardScaler`) et validation croisée à 5 plis (`StratifiedKFold`).
+* **Pourquoi ce choix :** Le KNN compare chaque nouvelle réservation aux réservations passées similaires (délai, prix, durée, nombre de personnes, fidélité client, week-end, petit-déjeuner). La standardisation évite que le prix domine les autres variables. On utilise le score **ROC-AUC** car il y a beaucoup plus de séjours honorés (74,5 %) que d'annulations (25,5 %).
+* **Résultats :** Le meilleur paramètre est **$k = 21$** avec un **ROC-AUC de 0,584** (meilleur que le hasard à 0,50, mais trop faible au seuil 0,50 pour trancher seul chambre par chambre, avec seulement 4 % de rappel sur les annulations).
 
-Règle d'overbooking (Q6) : Un client refusé à l'arrivée coûte nettement plus cher qu'une chambre
-vide. Bien que le taux moyen d'annulation soit de 26,1 %, nous appliquons une règle prudente basée
-sur le plancher d'annulation (15 %) divisé par deux, soit un plafond maximal de 8 % de
-surréservation par établissement (activé uniquement lorsque le carnet contient des réservations
-prises à plus de 30 jours). Pour un hôtel de 188 chambres, cela autorise au maximum 15 chambres
-surréservées
+![Q5 - ROC-AUC selon k](images/graph_q5.png)
+
+* **Conclusion :** On utilise le modèle comme **indicateur de risque** pour relancer les réservations sensibles, mais on gère la revente de chambres à l'échelle globale de chaque hôtel (Question 6).
+
+---
+
+### Question 6 : Combien de chambres surréserver par hôtel sans risque ?
+* **Ce qu'on a compris :** Refuser un client à l'arrivée coûte beaucoup plus cher qu'une chambre vide. Il faut donc un plafond prudent adapté à la taille et à l'historique de chaque hôtel.
+* **Méthode retenue :** Calcul d'un plafond par hôtel avec une marge de sécurité de 50 % et arrondi à l'entier inférieur :
+  `overbooking_max = floor(chambres × taux_annulation_hôtel × 0,5)`
+* **Pourquoi ce choix :** Multiplier la capacité par le taux d'annulation donne le nombre moyen de chambres libérées. Le facteur `0,5` protège l'hôtel les jours où il y a moins d'annulations que prévu.
+* **Résultats :**
+  * Un hôtel sans annulation (`H44` à Paris) a un plafond de **0 chambre**.
+  * Exemples de plafonds autorisés : **+25 chambres** pour `H40` (Paris), **+40 chambres** pour `H42` (Nice), jusqu'à **+47 chambres** pour `H58` (voir `data/Valmont_overbooking_hotels.csv`).
+
+![Q6 - Top 10 surréservation max](images/graph_q6.png)
+
+* **Conclusion :** Appliquer ce plafond par hôtel uniquement en période de forte demande permet de récupérer environ **12 863 €** de chiffre d'affaires sur l'échantillon sans risquer de refuser un client.
 
 Tâche 6 : Politique tarifaire, services inclus et chiffrage des gains sur les chambres vides (fin de la Q8)
