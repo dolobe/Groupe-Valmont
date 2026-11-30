@@ -1,15 +1,27 @@
-# Tâche 4 — Modèle de tarification et audit de saisonnalité (Questions 3 & 4)
+# Tâche 4 — Modélisation tarifaire et audit de saisonnalité (Questions 3 & 4)
 
-Ce dossier contient le script de modélisation tarifaire (`modele_prix.py`) développé à partir de la base nettoyée `nettoyage_des_donnees/Valmont_cleaned.csv` (**794 réservations valides**, prix moyen de **195,54 €/nuit**).
+Ce dossier contient le script de tarification (`modele_prix.py`) développé sur la base nettoyée `nettoyage_des_donnees/Valmont_cleaned.csv` (**794 réservations valides**, prix moyen de **195,54 €/nuit**).
+
+---
+
+## Structure et méthodologie du script (`modele_prix.py`)
+
+1. **Contrôle qualité et préparation :** Vérification des bornes issues de la Tâche 1 (prix strictement positifs, durées de 1 à 30 nuits, effectifs et délais valides) et création de l'indicateur `haute_saison` regroupant **juin, juillet, août et décembre**.
+2. **Benchmark de référence (80 % entraînement / 20 % test) :** Évaluation comparative sur le même jeu de test entre une régression linéaire additive et un *Random Forest* (200 arbres).
+3. **Modèle final à interaction :** Intégration du croisement `Catégorie × Haute Saison` afin d'obtenir une grille tarifaire à la fois plus précise que le *Random Forest* et directement interprétable en euros par nuit.
+4. **Audit de robustesse saisonnière :** Simulation des écarts (`Prix réel − Prix prédit`) entre une grille sans saisonnalité, un supplément saisonnier fixe en euros et le modèle retenu.
 
 ---
 
 ## Question 3 — Grille tarifaire défendable et lisible
 
-### Méthode et choix du modèle
-* **Échantillon :** Découpage 80 % entraînement / 20 % test appliqué de manière identique à trois approches.
-* **Benchmark :** Une régression linéaire additive ($R^2 = 0{,}9533$, MAE $= 18{,}20\text{ €}$) et un Random Forest à 200 arbres ($R^2 = 0{,}9590$, MAE $= 16{,}89\text{ €}$) mettent en évidence un effet croisé entre la catégorie d'hôtel et la saison.
-* **Modèle retenu :** Une **régression linéaire avec interaction `Catégorie × Haute Saison`**, qui surpasse le Random Forest ($R^2 = 0{,}9655$, MAE $= 15{,}48\text{ €}$, RMSE $= 19{,}80\text{ €}$) tout en restant 100 % interprétable par les équipes commerciales.
+### Performance des modèles (jeu de test 20 %)
+
+| Modèle évalué | $R^2$ | Erreur moyenne (MAE) | RMSE |
+| :--- | :---: | :---: | :---: |
+| Régression linéaire (additive) | 0,9533 | 18,20 € | 23,03 € |
+| Random Forest (200 arbres) | 0,9590 | 16,89 € | 21,58 € |
+| **Régression linéaire + Interaction (retenu)** | **0,9655** | **15,48 €** | **19,80 €** |
 
 ### Grille tarifaire extraite (impacts en € / nuit)
 
@@ -32,8 +44,8 @@ Ce dossier contient le script de modélisation tarifaire (`modele_prix.py`) dév
 ## Question 4 — Audit de robustesse en haute saison
 
 ### Constats chiffrés
-* **Impact d'une grille sans saisonnalité :** L'audit mensuel (`Prix réel − Prix prédit`) montre que les 4 mois de haute saison (**juin, juillet, août et décembre**) sont systématiquement sous-évalués de **26,67 € à 28,76 €/nuit**, générant un **manque à gagner cumulé de 21 402,12 €** sur l'échantillon.
-* **Limites d'un supplément fixe en euros :** Appliquer une hausse fixe unique surévalue les hôtels **3★ de 12,88 €/nuit** (risque de perte de clientèle) et sous-évalue les hôtels **5★ de 21,04 €/nuit** (perte de marge). Le modèle avec interaction ramène ce biais moyen sous **2 €/nuit** sur toutes les gammes (**−0,91 €** en 3★, **+0,57 €** en 4★, **+1,72 €** en 5★).
+* **Impact d'une grille sans saisonnalité :** L'audit mensuel montre que les 4 mois de haute saison (**juin : +28,28 €**, **juillet : +26,67 €**, **août : +27,00 €**, **décembre : +28,76 €**) sont systématiquement sous-évalués, générant un **manque à gagner cumulé de 21 402,12 €** sur l'échantillon.
+* **Échec d'un supplément fixe vs modèle à interaction :** En haute saison, un supplément fixe unique surévalue les **3★ de 12,88 €/nuit** (risque de perte de clientèle) et sous-évalue les **5★ de 21,04 €/nuit** (perte de marge). Le modèle avec interaction ramène ce biais moyen sous **2 €/nuit** sur toutes les gammes (**−0,91 €** en 3★, **+0,57 €** en 4★, **+1,72 €** en 5★).
 
 ### Recommandation tarifaire par catégorie
 
@@ -53,3 +65,4 @@ Depuis la racine du dépôt `Groupe-Valmont` :
 
 ```bash
 python modele_prix/modele_prix.py
+```
