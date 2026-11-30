@@ -18,7 +18,7 @@ La direction veut remplacer l'intuition par des règles : fixer les tarifs, les 
 - Taux d'annulation : 26,4 % sans petit-déjeuner, 25,6 % avec.
 - **Constat : le petit-déjeuner n'est pas facturé (prix identique) et ne réduit pas les annulations.**
 
-✏️ Pourquoi comparer à catégorie égale, et pourquoi la médiane.
+On compare à catégorie égale, car un 5 étoiles coûte en moyenne trois fois plus cher qu'un 3 étoiles : en mélangeant tout, on ne saurait plus si un écart de prix vient du petit-déjeuner ou de la catégorie de l'hôtel. On utilise la médiane plutôt que la moyenne, car quelques prix très élevés ou très bas suffiraient à tirer la moyenne, alors que la médiane reste stable.
 
 ## 2. Où se trouvent les pertes
 
@@ -33,7 +33,7 @@ La direction veut remplacer l'intuition par des règles : fixer les tarifs, les 
 
 **Les réservations faites plus de 30 jours avant représentent 72 078 €, soit 63 % des pertes.**
 
-✏️ Pourquoi découper par tranches de délai.
+La tâche 2 a montré que le délai de réservation est le facteur qui explique le plus les annulations. On découpe donc les pertes par tranche de délai pour savoir à partir de quand il faut durcir les conditions : au-delà de 30 jours, le taux d'annulation dépasse 30 % et se concentre l'essentiel des pertes.
 
 ## 3. Pertes par type de séjour (segments de la tâche 3)
 
@@ -46,7 +46,7 @@ La direction veut remplacer l'intuition par des règles : fixer les tarifs, les 
 | Voyageurs Économiques | 18 % | 139 € | 24 % | 12 956 € |
 | Clients Fidèles | 20 % | 151 € | 35 % | 5 673 € |
 
-✏️ Ce qui surprend dans ce tableau.
+Le groupe qui annule le plus n'est pas celui qui coûte le plus. Les Planificateurs Anticipés annulent près d'une réservation sur deux (47 %), mais c'est la Clientèle Premium qui fait perdre le plus d'argent (32 581 €), alors qu'elle n'annule que dans 22 % des cas : chaque nuit annulée y coûte environ 360 €. Il faut donc regarder à la fois le taux d'annulation et le montant perdu.
 
 ## 4. Politique proposée par type de séjour
 
@@ -65,7 +65,7 @@ Cibler 4 types au lieu de tout le monde garde environ 92 % du gain (18 239 € c
 
 Remplissage en semaine : ce sont les **Longs Séjours** (voir tâche 3).
 
-✏️ Pourquoi ne pas durcir les conditions pour les Voyageurs Économiques et les Clients Fidèles.
+Les Voyageurs Économiques et les Clients Fidèles annulent peu (18 % et 20 %) et réservent rarement plus de 30 jours à l'avance. Leur imposer un acompte rapporterait peu et risquerait de faire fuir des clients sûrs : on préfère leur laisser l'annulation gratuite comme avantage.
 
 ## 5. Méthode de calcul du gain
 
@@ -79,7 +79,7 @@ Remplissage en semaine : ce sont les **Longs Séjours** (voir tâche 3).
 | Moyen | 35 % | 19 780 € |
 | Optimiste | 50 % | 28 258 € |
 
-✏️ Pourquoi 3 scénarios plutôt qu'un seul chiffre.
+On ne sait pas à l'avance combien de clients choisiront le tarif non remboursable. Plutôt que d'annoncer un chiffre unique qui donnerait une fausse impression de précision, on présente une fourchette : la direction voit le gain minimum (11 303 €) et peut décider en connaissant le risque.
 
 ## 6. Limites
 
