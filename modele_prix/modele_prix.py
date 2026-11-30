@@ -84,3 +84,48 @@ print("\n--- GRILLE TARIFAIRE EXTRAITE (IMPACTS EN € / NUIT) ---")
 print(f"Tarif de base (constante du modèle) : {lr_inter.intercept_:.2f} € / nuit")
 for variable, coef in grille_coefs.items():
     print(f"  {variable:38s} : {coef:+8.2f} €")
+
+# 4. AUDIT DE ROBUSTESSE EN HAUTE SAISON ET DECISION COMMERCIALE
+
+# Version A : Grille sans aucune saisonnalité
+cols_sans_saison = [c for c in X_inter.columns if "haute_saison" not in c]
+lr_sans_saison = LinearRegression().fit(X_train_inter[cols_sans_saison], y_train)
+df["pred_sans_saison"] = lr_sans_saison.predict(X_inter[cols_sans_saison])
+df["biais_sans_saison"] = df["prix_nuit_eur"] - df["pred_sans_saison"]
+
+# Version B : Grille avec supplément haute saison fixe (sans interaction)
+cols_fixe = [c for c in X_inter.columns if "_x_haute_saison" not in c]
+lr_fixe = LinearRegression().fit(X_train_inter[cols_fixe], y_train)
+df["pred_fixe"] = lr_fixe.predict(X_inter[cols_fixe])
+df["biais_fixe"] = df["prix_nuit_eur"] - df["pred_fixe"]
+
+# Version C : Grille finale avec interaction Catégorie x Haute Saison
+df["pred_final"] = lr_inter.predict(X_inter)
+df["biais_final"] = df["prix_nuit_eur"] - df["pred_final"]
+
+print("\n=== ÉTAPE 3 : AUDIT MENSUEL DU BIAIS SANS SAISONNALITÉ (Q4) ===")
+audit_mensuel = df.groupby("mois_sejour").agg(
+    reservations=("prix_nuit_eur", "count"),
+    prix_reel_moy=("prix_nuit_eur", "mean"),
+    prix_predit_moy=("pred_sans_saison", "mean"),
+    biais_moyen_eur=("biais_sans_saison", "mean"),
+).round(2)
+print(audit_mensuel)
+
+manque_a_gagner = (df.loc[df["haute_saison"] == 1, "biais_sans_saison"] * df.loc[df["haute_saison"] == 1, "nb_nuits"]).sum()
+print(f"\nManque à gagner cumulé en haute saison sans règle saisonnière : {manque_a_gagner:,.2f} €")
+
+print("\n=== COMPARAISON EN HAUTE SAISON PAR CATÉGORIE (SUPPLÉMENT FIXE VS INTERACTION) ===")
+hs = df[df["haute_saison"] == 1]
+audit_cat_hs = hs.groupby("categorie").agg(
+    biais_supplement_fixe_eur=("biais_fixe", "mean"),
+    biais_modele_interaction_eur=("biais_final", "mean"),
+).round(2)
+print(audit_cat_hs)
+
+# Calcul du taux de majoration proportionnel recommandé en haute saison
+tarifs_saison = df.groupby(["categorie", "haute_saison"])["pred_final"].mean().unstack()
+tarifs_saison["majoration_pct"] = ((tarifs_saison[1] - tarifs_saison[0]) / tarifs_saison[0] * 100).round(1)
+tarifs_saison.columns = ["Basse_Saison_EUR", "Haute_Saison_EUR", "Majoration_%"]
+print("\n=== RECOMMANDATION COMMERCIALE : MAJORATION HAUTE SAISON PAR CATÉGORIE ===")
+print(tarifs_saison.round(2))
