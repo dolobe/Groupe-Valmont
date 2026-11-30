@@ -37,8 +37,7 @@ df['petit_dejeuner'] = df['petit_dejeuner'].fillna(df['petit_dejeuner'].mode()[0
 
 print(df[['nb_personnes', 'petit_dejeuner']].isna().sum())
 
-
-# 5. Supprimer les valeurs aberrantes
+# 5. Écarter les réservations contenant des valeurs aberrantes
 
 df_clean = df[(df['prix_nuit_eur'] > 0) & (df['nb_nuits'] <= 30) & (df['nb_nuits'] > 0) & (df['nb_personnes'] > 0)].copy()
 
@@ -46,7 +45,7 @@ df_clean = df[(df['prix_nuit_eur'] > 0) & (df['nb_nuits'] <= 30) & (df['nb_nuits
 print("Nombre de réservations écartées :", len(df) - len(df_clean))
 print("Nombre de réservations gardées :", len(df_clean))
 
-#6. Q9 (les réservations anormales à bloquer)
+# 6. Q9 (identifier les réservations anormales à bloquer)
 dossiers_aberrants = (df['prix_nuit_eur'] <= 0) | (df['nb_nuits'] > 30) | (df['nb_nuits'] <= 0) | (df['nb_personnes'] <= 0)
 
 print("\n--- RÉPONSE QUESTION 9 : Dossiers anormaux par mois ---")
