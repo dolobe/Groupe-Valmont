@@ -1,4 +1,5 @@
 import pandas as pd
+import matplotlib.pyplot as plt
 
 # Chargement des données nettoyées par la tâche 1
 df = pd.read_csv("nettoyage_des_donnees/Valmont_cleaned.csv")
@@ -10,7 +11,6 @@ print(df.columns)
 # On compare à catégorie égale, car un 5 étoiles est toujours plus cher qu'un 3 étoiles
 prix = df.groupby(["categorie", "petit_dejeuner"])["prix_nuit_eur"].median()
 print(prix.unstack())
-
 
 # Question B : le petit-déjeuner change-t-il le taux d'annulation ?
 taux = df.groupby("petit_dejeuner")["a_annule"].apply(lambda x: (x == "oui").mean())
@@ -47,7 +47,7 @@ print("Perte sur les réservations à plus de 30 jours :", round(perte_30j), "�
 for nom, part in [("prudent", 0.2), ("moyen", 0.35), ("optimiste", 0.5)]:
     print(nom, ":", round(perte_30j * part), "€ récupérés")
 
-    # Question F : coût de la remise de 10 % et gain net
+# Question F : coût de la remise de 10 % et gain net
 # Réservations à plus de 30 jours qui n'ont PAS été annulées
 # (elles auraient payé quand même, donc la remise est une perte pour l'hôtel)
 ca_30j_honore = df[~df["annule"] & (df["delai_reservation_j"] > 30)]["montant"].sum()
@@ -59,7 +59,7 @@ for nom, part in [("prudent", 0.2), ("moyen", 0.35), ("optimiste", 0.5)]:
     gain_net = perte_30j * part - cout_remise
     print(nom, ": gain net =", round(gain_net), "€ (coût de la remise :", round(cout_remise), "€)")
 
-    # Question G : portrait de chaque type de séjour (segments de la tâche 3, djene)
+# Question G : portrait de chaque type de séjour (segments de la tâche 3)
 seg = pd.read_csv("segmentation_clients/Valmont_with_clusters.csv")
 seg["annule"] = seg["a_annule"] == "oui"
 seg["montant"] = seg["nb_nuits"] * seg["prix_nuit_eur"]
@@ -108,3 +108,31 @@ print("Petits-déjeuners servis aux Voyageurs Économiques :", nb_pdj)
 # Hypothèse : une partie des clients renonce au petit-déjeuner s'il devient payant
 for nom, garde in [("prudent", 0.3), ("moyen", 0.5), ("optimiste", 0.7)]:
     print(nom, ":", round(nb_pdj * garde * prix_pdj), "€ de recettes petit-déjeuner")
+
+# Graphiques pour le README (enregistrés dans le dossier images/)
+
+# Graphique 1 : argent perdu par type de séjour
+pertes = portrait["perte_eur"].sort_values()
+plt.figure(figsize=(8, 4))
+plt.barh(pertes.index, pertes.values, color="#4C72B0")
+plt.title("Argent perdu par les annulations, par type de séjour")
+plt.xlabel("Chiffre d'affaires perdu (€)")
+for i, v in enumerate(pertes.values):
+    plt.text(v + 300, i, f"{v:,.0f} €".replace(",", " "), va="center")
+plt.tight_layout()
+plt.savefig("images/tache6_pertes_par_type.png")
+plt.close()
+
+# Graphique 2 : gain net de la politique proposée, par type de séjour
+g = gains.sort_values("gain_net")
+plt.figure(figsize=(8, 4))
+plt.barh(g["type"], g["gain_net"], color="#55A868")
+plt.title("Gain net estimé de la politique proposée (scénario moyen)")
+plt.xlabel("Gain net (€)")
+for i, v in enumerate(g["gain_net"]):
+    plt.text(v + 100, i, f"{v:,.0f} €".replace(",", " "), va="center")
+plt.tight_layout()
+plt.savefig("images/tache6_gain_par_type.png")
+plt.close()
+
+print("Graphiques enregistrés dans images/")

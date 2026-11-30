@@ -46,6 +46,8 @@ La tâche 2 a montré que le délai de réservation est le facteur qui explique 
 | Voyageurs Économiques | 18 % | 139 € | 24 % | 12 956 € |
 | Clients Fidèles | 20 % | 151 € | 35 % | 5 673 € |
 
+![Argent perdu par type de séjour](../images/tache6_pertes_par_type.png)
+
 Le groupe qui annule le plus n'est pas celui qui coûte le plus. Les Planificateurs Anticipés annulent près d'une réservation sur deux (47 %), mais c'est la Clientèle Premium qui fait perdre le plus d'argent (32 581 €), alors qu'elle n'annule que dans 22 % des cas : chaque nuit annulée y coûte environ 360 €. Il faut donc regarder à la fois le taux d'annulation et le montant perdu.
 
 ## 4. Politique proposée par type de séjour
@@ -58,6 +60,8 @@ Le groupe qui annule le plus n'est pas celui qui coûte le plus. Les Planificate
 | Longs Séjours | Gratuite jusqu'à 7 j avant | Dégressif dès 4 nuits | — | 3 221 € |
 | Voyageurs Économiques | Gratuite | Inchangé | Petit-déj facturé 12 € | 1 572 € (petit-déj) |
 | Clients Fidèles | Gratuite | Inchangé | Petit-déj offert | 0 € |
+
+![Gain net par type de séjour](../images/tache6_gain_par_type.png)
 
 **Gain total estimé : environ 19 800 € sur l'échantillon** (18 239 € avec les conditions d'annulation + 1 572 € avec le petit-déjeuner).
 
