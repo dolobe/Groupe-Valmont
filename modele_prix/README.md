@@ -59,6 +59,12 @@ Ce dossier contient le script de tarification (`modele_prix.py`) développé sur
 
 ---
 
+## Visualisations clés
+
+![Prix réel vs prix prédit](graph_reel_vs_predit.png)
+![Écart moyen par mois](graph_biais_mensuel.png)
+![Écart moyen en haute saison par catégorie](graph_haute_saison.png)
+
 ## Exécution du script
 
 Depuis la racine du dépôt `Groupe-Valmont` :
