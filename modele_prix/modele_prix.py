@@ -1,5 +1,7 @@
 import pandas as pd
 import numpy as np
+from pathlib import Path
+import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
@@ -129,3 +131,42 @@ tarifs_saison["majoration_pct"] = ((tarifs_saison[1] - tarifs_saison[0]) / tarif
 tarifs_saison.columns = ["Basse_Saison_EUR", "Haute_Saison_EUR", "Majoration_%"]
 print("\n=== RECOMMANDATION COMMERCIALE : MAJORATION HAUTE SAISON PAR CATÉGORIE ===")
 print(tarifs_saison.round(2))
+
+# 5. VISUALISATIONS
+# Les images sont enregistrées dans le dossier du script (modele_prix/)
+DOSSIER = Path(__file__).resolve().parent
+
+# Graphique 1 : biais par mois, sans saison vs modèle retenu (Q4)
+biais_mois = df.groupby("mois_sejour")[["biais_sans_saison", "biais_final"]].mean()
+biais_mois.columns = ["Sans saison", "Modèle retenu"]
+ax = biais_mois.plot(kind="bar", figsize=(10, 5), rot=0)
+ax.axhline(0, color="black", linewidth=0.8)
+ax.set_title("Écart moyen par mois (prix réel - prix prédit)")
+ax.set_xlabel("Mois du séjour")
+ax.set_ylabel("€ / nuit")
+plt.tight_layout()
+plt.savefig(DOSSIER / "graph_biais_mensuel.png", dpi=200)
+
+# Graphique 2 : prix réel vs prix prédit sur le jeu de test (Q3)
+fig, ax = plt.subplots(figsize=(6, 6))
+ax.scatter(y_test, pred_inter, alpha=0.6)
+limites = [y_test.min(), y_test.max()]
+ax.plot(limites, limites, "k--", label="Prédiction parfaite")
+ax.set_title("Prix réel vs prix prédit (test 20 %)")
+ax.set_xlabel("Prix réel (€)")
+ax.set_ylabel("Prix prédit (€)")
+ax.legend()
+plt.tight_layout()
+plt.savefig(DOSSIER / "graph_reel_vs_predit.png", dpi=200)
+
+# Graphique 3 : supplément fixe vs interaction en haute saison (Q4)
+comparaison = audit_cat_hs.copy()
+comparaison.columns = ["Supplément fixe", "Avec interaction"]
+ax = comparaison.plot(kind="bar", figsize=(8, 5), rot=0)
+ax.axhline(0, color="black", linewidth=0.8)
+ax.set_title("Écart moyen en haute saison par catégorie")
+ax.set_xlabel("")
+ax.set_ylabel("€ / nuit")
+plt.tight_layout()
+plt.savefig(DOSSIER / "graph_haute_saison.png", dpi=200)
+plt.close("all")
