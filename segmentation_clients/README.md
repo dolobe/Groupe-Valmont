@@ -1,52 +1,22 @@
-# Tâche 3 : Segmentation Comportementale de la Clientèle
+## 📌 Tâche 3 : Segmentation Comportementale des Clients (Question 7)
 
-Ce sous-dossier contient les scripts et analyses de la **Tâche 3**, visant à remplacer le motif de réservation déclaré par une segmentation comportementale non supervisée des clients du Groupe Valmont.
+### 1. Compréhension du problème métier
+L'ancien système de classification déclaratif (`affaires`, `loisir`, `groupe`) saisi à la réservation est obsolète. L'objectif est d'identifier les profils de séjours réels à partir des données comportementales observées pour remplacer l'intuition commerciale par une segmentation objective.
 
+### 2. Méthodologie et justification des choix techniques
+* **Prétraitement (`StandardScaler`) :** La normalisation est obligatoire pour harmoniser les échelles de grandeurs entre les variables en euros (`prix_nuit_eur`), les durées (`nb_nuits`, `delai_reservation_j`) et les effectifs (`nb_personnes`). Sans cela, le prix écraserait les autres critères de distance.
+* **Choix du modèle (K-Means avec $k=6$) :** 
+  * La **méthode du coude** montre une cassure d'inertie nette à $k=6$.
+  * Le **score de silhouette** se stabilise à $0{,}275$, confirmant une bonne compacité et séparation des groupes.
+  * Le passage à $k=6$ permet d'isoler le segment critique des *Planificateurs* ($47{,}1\%$ d'annulations).
+* **Évaluation et rejet de DBSCAN :** Testé sur plusieurs valeurs de rayon ($\varepsilon=0{,}5$, $1{,}0$ et $1{,}5$), DBSCAN classe $74{,}1\%$ des données en bruit à $\varepsilon=0{,}5$ ou fusionne tout en un seul bloc à $\varepsilon=1{,}5$. Cela prouve l'absence de zones de densité fermées et valide K-Means comme seul algorithme adapté.
 
-## 1. Objectif & Données d'entrée
-
-L'objectif est d'isoler des profils homogènes de clients à partir du fichier nettoyé `Valmont_cleaned.csv` (issu de la Tâche 1).
-
-La segmentation repose sur 5 variables comportementales :
-* `nb_nuits` : Durée du séjour en nuits
-* `nb_personnes` : Nombre d'occupants dans la chambre
-* `delai_reservation_j` : Délai entre la réservation et la date d'arrivée (jours)
-* `prix_nuit_eur` : Prix payé par nuitée (€)
-* `nuitees_cumulees_client` : Historique de fidélité du client (nuitées passées)
-
-
-## 2. Méthodologie
-
-1. **Normalisation (`StandardScaler`)** :
-   * Mise à l'échelle obligatoire pour harmoniser les unités (euros, jours, personnes) avant le calcul des distances euclidiennes.
-
-2. **Évaluation du nombre de clusters \\(k\\)** :
-   * Test de \\(k=2\\) à \\(k=9\\) avec `KMeans(n_init=10)`.
-   * **Coude de l'inertie** : Cassure visible à \\(k=6\\).
-   * **Score de Silhouette** : Valeur stable à \\(0{,}275\\).
-   * **Critère métier** : Le choix de \\(k=6\\) permet d'isoler le groupe à fort risque d'annulation (*Planificateurs*).
-
-3. **Invalidation de DBSCAN** :
-   * Test avec \\(\varepsilon = 0{,}5\\) et `min_samples = 10`.
-   * Rejeté : **74 % des réservations sont classées en bruit (`-1`)**, ce qui montre une distribution sans zones de densité fermées et rend l'algorithme inadapté pour classer l'ensemble de la clientèle.
-
-
-## 3. Description des 6 Segments
-
-| Cluster | Nom du Segment | Effectif | Prix Moyen | Caractéristique principale |
-| :--- | :--- | :---: | :---: | :--- |
-| **0** | **Longs Séjours** | 137 | 145 € | Séjours longs (5 nuits en moyenne), 31.9% du remplissage semaine |
-| **1** | **Voyageurs Économiques** | 238 | 140 € | Séjours courts (2.2 nuits), réservation de dernière minute (20.7 j) |
-| **2** | **Groupes & Séminaires** | 119 | 184 € | Réservations volumineuses (11.9 personnes en moyenne) |
-| **3** | **Clientèle Premium** | 144 | 366 € | 100% en hôtels 5 étoiles, fort pouvoir d'achat |
-| **4** | **Clients Fidèles** | 71 | 175 € | Historique important (29.1 nuitées cumulées), faible annulation |
-| **5** | **Planificateurs** | 85 | 175 € | Réservation très anticipée (123.8 jours) et fort taux d'annulation (47.1%) |
-
-
-## 4. Réponses aux questions métiers du sujet
-
-* **Question 7 (Fiabilité du motif déclaré)** :
-  Le motif "affaires" est trompeur. La matrice de croisement montre qu'il se disperse dans 4 clusters différents (du groupe économique à 140 €/nuit au groupe Premium à 366 €/nuit).
-
-* **Question 8a (Remplissage des hôtels en semaine)** :
-  Le segment des **Longs Séjours (Cluster 0)** est le principal contributeur au remplissage hors week-end, générant **516 nuitées en semaine** (soit 31.9 % du volume total).
+### 3. Résultats et conclusions pour la direction (Question 7)
+* **Invalidation du motif « affaires » :** La table croisée montre que les clients déclarant voyager pour « affaires » s'éparpillent en réalité sur 4 clusters distincts ($51{,}6\%$ de Voyageurs Économiques, $23{,}0\%$ de Clientèle Premium, $12{,}9\%$ de Clients Fidèles et $12{,}6\%$ de Longs Séjours).
+* **Les 6 profils réels identifiés :**
+  1. **Voyageurs Économiques ($30{,}0\%$) :** Séjours courts solos (2,2 nuits, 140 €).
+  2. **Clientèle Premium ($18{,}1\%$) :** Forte contribution ($366\ €$/nuit, $100\%$ en 5★).
+  3. **Longs Séjours ($17{,}3\%$) :** Séjours de 5,1 nuits, socle de remplissage.
+  4. **Groupes & Séminaires ($15{,}0\%$) :** Effectifs élevés (8,4 personnes en moyenne).
+  5. **Planificateurs ($10{,}7\%$) :** Réservent 4 mois à l'avance avec $47{,}1\%$ d'annulations.
+  6. **Clients Fidèles ($8{,}9\%$) :** Forte récurrence (29 nuitées cumulées).
